@@ -278,6 +278,10 @@ window.closeSubmitModal = function() {
 
 window.submitQuiz = async function(isAutoSubmit = false) {
   if (isSubmitting) return;
+  if (!currentQuestions || currentQuestions.length === 0) {
+    showToast('No quiz questions loaded to submit.', 'error');
+    return;
+  }
   isSubmitting = true;
 
   clearInterval(timerInterval);
@@ -285,7 +289,7 @@ window.submitQuiz = async function(isAutoSubmit = false) {
 
   const formattedAnswers = currentQuestions.map(q => ({
     questionId: q.id,
-    selectedOption: userAnswers[q.id] || null,
+    selectedOption: userAnswers[q.id] !== undefined ? userAnswers[q.id] : null,
     selectedOptionIndex: userOptionIndices[q.id] !== undefined ? userOptionIndices[q.id] : null
   }));
 

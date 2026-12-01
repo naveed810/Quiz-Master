@@ -136,7 +136,7 @@ const initialAttempts = [
     id: 1,
     user_id: 'e1111111-1111-1111-1111-111111111111',
     category_id: 1,
-    score: 80,
+    score: 8,
     total_questions: 10,
     created_at: new Date(Date.now() - 3 * 86400000).toISOString()
   }
@@ -312,8 +312,13 @@ class MockStore {
       }
     });
 
-    const totalQuestions = answers.length || 10;
-    const percentage = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+    const totalQuestions = recordedAnswers.length;
+    if (totalQuestions <= 0) {
+      throw new Error('Quiz submission must include at least one valid question.');
+    }
+
+    const rawScore = Math.max(0, Math.min(correctCount, totalQuestions));
+    const percentage = Math.round((rawScore / totalQuestions) * 100);
     const passed = percentage >= 60;
     const attemptId = this.attempts.length > 0 ? Math.max(...this.attempts.map(a => Number(a.id))) + 1 : 1;
 
@@ -321,7 +326,7 @@ class MockStore {
       id: attemptId,
       user_id: userId,
       category_id: catId,
-      score: percentage,
+      score: rawScore,
       total_questions: totalQuestions,
       created_at: new Date().toISOString()
     };
@@ -339,8 +344,8 @@ class MockStore {
         ...attempt,
         percentage,
         passed,
-        correct_answers: correctCount,
-        incorrect_answers: totalQuestions - correctCount,
+        correct_answers: rawScore,
+        incorrect_answers: totalQuestions - rawScore,
         category_name: cat ? cat.name : 'General Quiz'
       },
       review: recordedAnswers
@@ -357,9 +362,10 @@ class MockStore {
     const details = this.attemptAnswers.find(aa => Number(aa.attempt_id) === numId);
 
     const answers = details ? details.answers : [];
-    const correctAnswers = answers.filter(a => a.is_correct).length;
-    const totalQuestions = attempt.total_questions || answers.length || 10;
-    const percentage = attempt.score;
+    const totalQuestions = attempt.total_questions > 0 ? attempt.total_questions : (answers.length || 1);
+    const rawScore = Math.max(0, Math.min(Number(attempt.score) || 0, totalQuestions));
+    const correctAnswers = answers.length > 0 ? answers.filter(a => a.is_correct).length : rawScore;
+    const percentage = Math.round((rawScore / totalQuestions) * 100);
     const passed = percentage >= 60;
 
     return {
@@ -368,12 +374,12 @@ class MockStore {
       category_id: attempt.category_id,
       category_name: cat ? cat.name : 'Quiz',
       student_name: user ? user.full_name : 'Student',
-      score: attempt.score,
+      score: rawScore,
       percentage,
       passed,
       total_questions: totalQuestions,
       correct_answers: correctAnswers,
-      incorrect_answers: totalQuestions - correctAnswers,
+      incorrect_answers: Math.max(0, totalQuestions - correctAnswers),
       created_at: attempt.created_at,
       review: answers
     };
@@ -387,19 +393,21 @@ class MockStore {
         const cat = this.categories.find(c => c.id === att.category_id);
         const details = this.attemptAnswers.find(aa => Number(aa.attempt_id) === Number(att.id));
         const answers = details ? details.answers : [];
-        const correctAnswers = answers.filter(a => a.is_correct).length;
-        const total = att.total_questions || 10;
+        const total = att.total_questions > 0 ? att.total_questions : (answers.length || 1);
+        const rawScore = Math.max(0, Math.min(Number(att.score) || 0, total));
+        const correctAnswers = answers.length > 0 ? answers.filter(a => a.is_correct).length : rawScore;
+        const percentage = Math.round((rawScore / total) * 100);
 
         return {
           id: att.id,
           category_id: att.category_id,
           category_name: cat ? cat.name : 'Quiz',
-          score: att.score,
-          percentage: att.score,
-          passed: att.score >= 60,
+          score: rawScore,
+          percentage,
+          passed: percentage >= 60,
           total_questions: total,
           correct_answers: correctAnswers,
-          incorrect_answers: total - correctAnswers,
+          incorrect_answers: Math.max(0, total - correctAnswers),
           created_at: att.created_at
         };
       });
@@ -413,14 +421,17 @@ class MockStore {
       .map(att => {
         const cat = this.categories.find(c => c.id === att.category_id);
         const user = this.profiles.find(p => p.id === att.user_id);
+        const totalQ = att.total_questions > 0 ? att.total_questions : 1;
+        const rawScore = Math.max(0, Math.min(Number(att.score) || 0, totalQ));
+        const percentage = Math.round((rawScore / totalQ) * 100);
         return {
           id: att.id,
           category_name: cat ? cat.name : 'Quiz',
           student_name: user ? user.full_name : 'Student',
-          score: att.score,
-          percentage: att.score,
-          passed: att.score >= 60,
-          total_questions: att.total_questions,
+          score: rawScore,
+          percentage,
+          passed: percentage >= 60,
+          total_questions: totalQ,
           created_at: att.created_at
         };
       });
@@ -443,18 +454,27 @@ class MockStore {
         studentMap.set(uid, {
           user_id: uid,
           full_name: user ? user.full_name : 'Student',
+          role: user ? user.role : 'student',
           quizzes_taken: 0,
           total_score: 0,
+          total_percentage: 0,
+          correct_answers: 0,
           highest_score: 0,
           last_active: att.created_at
         });
       }
 
       const entry = studentMap.get(uid);
+      const totalQ = Number(att.total_questions) > 0 ? Number(att.total_questions) : 1;
+      const rawScore = Math.max(0, Math.min(Number(att.score) || 0, totalQ));
+      const pct = Math.round((rawScore / totalQ) * 100);
+
       entry.quizzes_taken += 1;
-      entry.total_score += Number(att.score);
-      if (Number(att.score) > entry.highest_score) {
-        entry.highest_score = Number(att.score);
+      entry.total_score += rawScore;
+      entry.correct_answers += rawScore;
+      entry.total_percentage += pct;
+      if (pct > entry.highest_score) {
+        entry.highest_score = pct;
       }
       if (new Date(att.created_at) > new Date(entry.last_active)) {
         entry.last_active = att.created_at;
@@ -462,11 +482,18 @@ class MockStore {
     });
 
     const list = Array.from(studentMap.values()).map(s => ({
-      ...s,
-      average_score: s.quizzes_taken > 0 ? Math.round(s.total_score / s.quizzes_taken) : 0
+      user_id: s.user_id,
+      full_name: s.full_name,
+      role: s.role,
+      quizzes_taken: s.quizzes_taken,
+      total_score: s.total_score,
+      correct_answers: s.correct_answers,
+      highest_score: s.highest_score,
+      average_score: s.quizzes_taken > 0 ? Math.round(s.total_percentage / s.quizzes_taken) : 0,
+      last_active: s.last_active
     }));
 
-    list.sort((a, b) => b.highest_score - a.highest_score || b.total_score - a.total_score);
+    list.sort((a, b) => b.highest_score - a.highest_score || b.total_score - a.total_score || b.average_score - a.average_score);
 
     return list.map((item, idx) => ({
       rank: idx + 1,
@@ -479,7 +506,11 @@ class MockStore {
     const totalAttempts = this.attempts.length;
     const totalQuestions = this.questions.length;
     const avgScore = totalAttempts > 0
-      ? Math.round(this.attempts.reduce((sum, a) => sum + Number(a.score), 0) / totalAttempts)
+      ? Math.round(this.attempts.reduce((sum, a) => {
+          const totalQ = Number(a.total_questions) > 0 ? Number(a.total_questions) : 1;
+          const rawScore = Math.max(0, Math.min(Number(a.score) || 0, totalQ));
+          return sum + (rawScore / totalQ) * 100;
+        }, 0) / totalAttempts)
       : 0;
 
     return {

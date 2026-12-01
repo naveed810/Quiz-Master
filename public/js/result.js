@@ -57,7 +57,10 @@ function renderScoreCard(data) {
   const studentNameEl = document.getElementById('result-student-name');
   if (studentNameEl) studentNameEl.textContent = `Completed by ${data.student_name || 'Student'}`;
 
-  const percent = Math.round(Number(data.score !== undefined ? data.score : data.percentage) || 0);
+  const totalQ = Number(data.total_questions) > 0 ? Number(data.total_questions) : 1;
+  const percent = data.percentage !== undefined
+    ? Math.round(Number(data.percentage) || 0)
+    : Math.round(((Number(data.score) || 0) / totalQ) * 100);
   const percentEl = document.getElementById('gauge-percentage-text');
   if (percentEl) percentEl.textContent = `${percent}%`;
 

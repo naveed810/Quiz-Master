@@ -233,7 +233,7 @@ router.post('/quiz/submit', authMiddleware, async (req, res) => {
       const keyMap = new Map();
       (answerKeys || []).forEach(ak => keyMap.set(ak.question_id, ak.correct_option));
 
-      // 3. Compute score securely
+      // 3. Compute score securely (score = number of correct answers, never percentage)
       let correctCount = 0;
       const attemptAnswersPayload = [];
 
@@ -246,12 +246,16 @@ router.post('/quiz/submit', authMiddleware, async (req, res) => {
 
         // Accept selectedOption string or selectedOptionIndex integer
         let selectedText = item.selectedOption;
-        if (!selectedText && item.selectedOptionIndex !== undefined && item.selectedOptionIndex !== null) {
+        if ((selectedText === undefined || selectedText === null) &&
+            item.selectedOptionIndex !== undefined &&
+            item.selectedOptionIndex !== null &&
+            Array.isArray(q.options)) {
           selectedText = q.options[item.selectedOptionIndex];
         }
 
         const isCorrect = Boolean(
-          selectedText && correctText &&
+          selectedText !== undefined && selectedText !== null &&
+          correctText !== undefined && correctText !== null &&
           String(selectedText).trim().toLowerCase() === String(correctText).trim().toLowerCase()
         );
 
@@ -259,29 +263,31 @@ router.post('/quiz/submit', authMiddleware, async (req, res) => {
 
         attemptAnswersPayload.push({
           question_id: qId,
-          selected_option: selectedText || null,
+          selected_option: selectedText !== undefined && selectedText !== null ? String(selectedText) : null,
           is_correct: isCorrect
         });
       });
 
       const totalQuestions = attemptAnswersPayload.length;
-      if (totalQuestions === 0) {
+      if (!Number.isInteger(totalQuestions) || totalQuestions <= 0) {
         return res.status(400).json({
           success: false,
-          error: 'Submitted questions do not belong to the selected category.'
+          error: 'Submitted questions do not belong to the selected category or quiz has no questions.'
         });
       }
 
-      const percentageScore = Math.round((correctCount / totalQuestions) * 100);
-      const passed = percentageScore >= 60;
+      // Enforce DB check constraint bounds: 0 <= score <= total_questions
+      const rawScore = Math.max(0, Math.min(correctCount, totalQuestions));
+      const percentage = Math.round((rawScore / totalQuestions) * 100);
+      const passed = percentage >= 60;
 
-      // 4. Insert into public.quiz_attempts (id: bigint, user_id, category_id, score, total_questions)
+      // 4. Insert into public.quiz_attempts (score = raw correct count, total_questions > 0)
       const { data: attempt, error: attErr } = await client
         .from('quiz_attempts')
         .insert({
           user_id: userId,
           category_id: cat.id,
-          score: percentageScore,
+          score: rawScore,
           total_questions: totalQuestions
         })
         .select('id, user_id, category_id, score, total_questions, created_at')
@@ -299,7 +305,11 @@ router.post('/quiz/submit', authMiddleware, async (req, res) => {
         }));
 
         const { error: ansErr } = await client.from('quiz_attempt_answers').insert(rows);
-        if (ansErr) throw ansErr;
+        if (ansErr) {
+          // Clean up orphan attempt header if answer rows fail to save
+          await client.from('quiz_attempts').delete().eq('id', attempt.id);
+          throw ansErr;
+        }
       }
 
       return res.status(201).json({
@@ -308,11 +318,11 @@ router.post('/quiz/submit', authMiddleware, async (req, res) => {
         attemptId: attempt.id,
         result: {
           id: attempt.id,
-          score: percentageScore,
-          percentage: percentageScore,
+          score: rawScore,
           total_questions: totalQuestions,
-          correct_answers: correctCount,
-          incorrect_answers: totalQuestions - correctCount,
+          correct_answers: rawScore,
+          incorrect_answers: totalQuestions - rawScore,
+          percentage,
           passed,
           created_at: attempt.created_at
         }
@@ -410,9 +420,12 @@ router.get('/results/:attemptId', authMiddleware, async (req, res) => {
         is_correct: ua.is_correct
       }));
 
-      const correctAnswers = review.filter(r => r.is_correct).length;
-      const totalQuestions = attempt.total_questions || review.length || 10;
-      const percentage = attempt.score;
+      const totalQuestions = attempt.total_questions > 0
+        ? attempt.total_questions
+        : (review.length > 0 ? review.length : 1);
+      const rawScore = Math.max(0, Math.min(Number(attempt.score) || 0, totalQuestions));
+      const correctAnswers = review.length > 0 ? review.filter(r => r.is_correct).length : rawScore;
+      const percentage = totalQuestions > 0 ? Math.round((rawScore / totalQuestions) * 100) : 0;
       const passed = percentage >= 60;
 
       return res.json({
@@ -423,12 +436,12 @@ router.get('/results/:attemptId', authMiddleware, async (req, res) => {
           category_id: attempt.category_id,
           category_name: attempt.categories?.name || 'Quiz',
           student_name: studentName,
-          score: attempt.score,
+          score: rawScore,
           percentage,
           passed,
           total_questions: totalQuestions,
           correct_answers: correctAnswers,
-          incorrect_answers: totalQuestions - correctAnswers,
+          incorrect_answers: Math.max(0, totalQuestions - correctAnswers),
           created_at: attempt.created_at,
           review
         }
@@ -470,16 +483,21 @@ router.get('/user/attempts', authMiddleware, async (req, res) => {
 
       if (error) throw error;
 
-      const formatted = (attempts || []).map(a => ({
-        id: a.id,
-        category_id: a.category_id,
-        category_name: a.categories?.name || 'Quiz',
-        score: a.score,
-        percentage: a.score,
-        passed: a.score >= 60,
-        total_questions: a.total_questions,
-        created_at: a.created_at
-      }));
+      const formatted = (attempts || []).map(a => {
+        const totalQ = Number(a.total_questions) > 0 ? Number(a.total_questions) : 1;
+        const rawScore = Math.max(0, Math.min(Number(a.score) || 0, totalQ));
+        const percentage = Math.round((rawScore / totalQ) * 100);
+        return {
+          id: a.id,
+          category_id: a.category_id,
+          category_name: a.categories?.name || 'Quiz',
+          score: rawScore,
+          percentage,
+          passed: percentage >= 60,
+          total_questions: totalQ,
+          created_at: a.created_at
+        };
+      });
 
       return res.json({ success: true, data: formatted });
     }
@@ -509,14 +527,20 @@ router.get('/user/stats', authMiddleware, async (req, res) => {
       attempts = mockStore.getUserAttempts(userId);
     }
 
+    const percentages = attempts.map(a => {
+      if (a.percentage !== undefined) return Number(a.percentage) || 0;
+      const totalQ = Number(a.total_questions) > 0 ? Number(a.total_questions) : 1;
+      return Math.round(((Number(a.score) || 0) / totalQ) * 100);
+    });
+
     const totalQuizzes = attempts.length;
     const avgScore = totalQuizzes > 0
-      ? Math.round(attempts.reduce((sum, a) => sum + Number(a.score), 0) / totalQuizzes)
+      ? Math.round(percentages.reduce((sum, pct) => sum + pct, 0) / totalQuizzes)
       : 0;
     const bestScore = totalQuizzes > 0
-      ? Math.max(...attempts.map(a => Number(a.score)))
+      ? Math.max(...percentages)
       : 0;
-    const passedCount = attempts.filter(a => Number(a.score) >= 60).length;
+    const passedCount = percentages.filter(pct => pct >= 60).length;
 
     return res.json({
       success: true,

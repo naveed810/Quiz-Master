@@ -169,11 +169,15 @@ async function loadAttempts() {
         : (att.total_questions ? `${att.total_questions} Questions` : 'Completed');
       const dateStr = att.created_at ? new Date(att.created_at).toLocaleString() : 'Recent';
 
+      const pct = att.percentage !== undefined
+        ? att.percentage
+        : Math.round(((Number(att.score) || 0) / (Number(att.total_questions) || 1)) * 100);
+
       return `
         <tr>
           <td><strong>${escapeHtml(att.student_name)}</strong></td>
           <td>${escapeHtml(att.category_name)}</td>
-          <td><strong style="font-size: 1.1rem; color: ${att.passed ? 'var(--accent-green)' : 'var(--accent-red)'};">${att.score}%</strong></td>
+          <td><strong style="font-size: 1.1rem; color: ${att.passed ? 'var(--accent-green)' : 'var(--accent-red)'};">${pct}%</strong> <span style="font-size: 0.8rem; color: var(--text-muted);">(${att.score}/${att.total_questions || 10})</span></td>
           <td>${statusPill}</td>
           <td style="font-size: 0.85rem; color: var(--text-muted);">${timeStr}</td>
           <td style="font-size: 0.85rem; color: var(--text-muted);">${dateStr}</td>

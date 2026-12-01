@@ -34,11 +34,15 @@ router.get('/stats', async (req, res) => {
 
       const { data: attempts } = await client
         .from('quiz_attempts')
-        .select('score');
+        .select('score, total_questions');
 
       const totalAttempts = attempts ? attempts.length : 0;
       const avgScore = totalAttempts > 0
-        ? Math.round(attempts.reduce((sum, a) => sum + Number(a.score), 0) / totalAttempts)
+        ? Math.round(attempts.reduce((sum, a) => {
+            const totalQ = Number(a.total_questions) > 0 ? Number(a.total_questions) : 1;
+            const rawScore = Math.max(0, Math.min(Number(a.score) || 0, totalQ));
+            return sum + (rawScore / totalQ) * 100;
+          }, 0) / totalAttempts)
         : 0;
 
       const { count: totalCategories } = await client
@@ -353,14 +357,17 @@ router.get('/attempts', async (req, res) => {
 
       const formatted = (attempts || []).map(a => {
         const prof = profileMap.get(a.user_id);
+        const totalQ = Number(a.total_questions) > 0 ? Number(a.total_questions) : 1;
+        const rawScore = Math.max(0, Math.min(Number(a.score) || 0, totalQ));
+        const percentage = Math.round((rawScore / totalQ) * 100);
         return {
           id: a.id,
           category_name: a.categories?.name || 'Quiz',
           student_name: prof?.full_name || 'Student',
-          score: a.score,
-          percentage: a.score,
-          passed: a.score >= 60,
-          total_questions: a.total_questions,
+          score: rawScore,
+          percentage,
+          passed: percentage >= 60,
+          total_questions: totalQ,
           created_at: a.created_at
         };
       });

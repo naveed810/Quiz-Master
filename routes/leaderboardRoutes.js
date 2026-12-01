@@ -60,7 +60,7 @@ router.get('/leaderboard', async (req, res) => {
         (profiles || []).forEach(p => profileMap.set(p.id, p));
       }
 
-      // 3. Aggregate by student
+      // 3. Aggregate by student (quiz_attempts.score is raw correct answers, percentage = score / total_questions * 100)
       const studentMap = new Map();
       (attempts || []).forEach(att => {
         const uid = att.user_id;
@@ -72,6 +72,7 @@ router.get('/leaderboard', async (req, res) => {
             role: prof?.role || 'student',
             quizzes_taken: 0,
             total_score: 0,
+            total_percentage: 0,
             correct_answers: 0,
             highest_score: 0,
             last_active: att.created_at
@@ -79,13 +80,16 @@ router.get('/leaderboard', async (req, res) => {
         }
 
         const entry = studentMap.get(uid);
-        const scoreVal = Number(att.score) || 0;
-        const totalQ = Number(att.total_questions) || 10;
+        const totalQ = Number(att.total_questions) > 0 ? Number(att.total_questions) : 1;
+        const rawScore = Math.max(0, Math.min(Number(att.score) || 0, totalQ));
+        const pct = Math.round((rawScore / totalQ) * 100);
+
         entry.quizzes_taken += 1;
-        entry.total_score += scoreVal;
-        entry.correct_answers += Math.round((scoreVal / 100) * totalQ);
-        if (scoreVal > entry.highest_score) {
-          entry.highest_score = scoreVal;
+        entry.total_score += rawScore;
+        entry.correct_answers += rawScore;
+        entry.total_percentage += pct;
+        if (pct > entry.highest_score) {
+          entry.highest_score = pct;
         }
         if (new Date(att.created_at) > new Date(entry.last_active)) {
           entry.last_active = att.created_at;
@@ -93,12 +97,19 @@ router.get('/leaderboard', async (req, res) => {
       });
 
       const list = Array.from(studentMap.values()).map(s => ({
-        ...s,
-        average_score: s.quizzes_taken > 0 ? Math.round(s.total_score / s.quizzes_taken) : 0
+        user_id: s.user_id,
+        full_name: s.full_name,
+        role: s.role,
+        quizzes_taken: s.quizzes_taken,
+        total_score: s.total_score,
+        correct_answers: s.correct_answers,
+        highest_score: s.highest_score,
+        average_score: s.quizzes_taken > 0 ? Math.round(s.total_percentage / s.quizzes_taken) : 0,
+        last_active: s.last_active
       }));
 
-      // Sort by highest score desc, then total score desc
-      list.sort((a, b) => b.highest_score - a.highest_score || b.total_score - a.total_score);
+      // Sort by highest percentage desc, then total correct answers desc, then average desc
+      list.sort((a, b) => b.highest_score - a.highest_score || b.total_score - a.total_score || b.average_score - a.average_score);
 
       const ranked = list.map((item, idx) => ({
         rank: idx + 1,

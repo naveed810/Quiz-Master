@@ -1,3 +1,4 @@
+
 // ============================================================================
 // QUIZMASTER - UPDATED AUTOMATED TEST SUITE FOR EXISTING SUPABASE SCHEMA
 // Tests:
@@ -152,9 +153,25 @@ async function runTests() {
 
   assert(submitRes.status === 201, 'POST /api/quiz/submit returns 201 Created');
   assert(submitRes.body.attemptId !== undefined, 'Returns attemptId');
-  assert(typeof submitRes.body.result.score === 'number', 'Backend calculated score percentage');
+  assert(typeof submitRes.body.result.score === 'number', 'Backend calculated raw score');
+  assert(submitRes.body.result.total_questions === 10, 'total_questions equals actual submitted quiz count (10)');
+  assert(
+    submitRes.body.result.score >= 0 && submitRes.body.result.score <= submitRes.body.result.total_questions,
+    'Constraint check: 0 <= score <= total_questions'
+  );
+  assert(
+    submitRes.body.result.percentage === Math.round((submitRes.body.result.score / submitRes.body.result.total_questions) * 100),
+    'Percentage calculated separately as (score / total_questions) * 100'
+  );
   assert(typeof submitRes.body.result.passed === 'boolean', 'Backend calculated pass/fail status');
   const attemptId = submitRes.body.attemptId;
+
+  // Reject empty answers submission
+  const emptySubmit = await request('POST', '/quiz/submit', {
+    categoryId: 1,
+    answers: []
+  }, activeStudentToken);
+  assert(emptySubmit.status === 400, 'Empty quiz submission rejected with 400 Bad Request');
 
   // 8. Results Retrieval
   console.log('\n▶ 8. Results Retrieval & Answer Review');

@@ -130,7 +130,7 @@ function renderTable(list) {
     const lastActive = item.last_active ? new Date(item.last_active).toLocaleDateString() : 'Recent';
 
     const subtitle = item.email ? escapeHtml(item.email) : escapeHtml(item.role ? item.role.charAt(0).toUpperCase() + item.role.slice(1) : 'Student');
-    const totalPoints = item.total_score !== undefined ? item.total_score : (item.correct_answers ?? 0);
+    const totalPoints = item.correct_answers !== undefined ? item.correct_answers : (item.total_score ?? 0);
 
     return `
       <tr style="${isMe ? 'background: rgba(139, 92, 246, 0.2); border: 1px solid var(--accent-purple);' : ''}">
