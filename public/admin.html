@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard – QuizMaster</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <nav class="navbar"></nav>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="container">
+
+      <!-- Admin Header -->
+      <div class="admin-header">
+        <div>
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.35rem;">
+            <h1 style="font-size: 2.2rem; font-weight: 800;">Instructor & Admin Portal</h1>
+            <span class="role-badge admin" style="font-size: 0.75rem; padding: 0.3rem 0.75rem;">Server-Side Verified</span>
+          </div>
+          <p style="color: var(--text-muted); font-size: 0.95rem;">
+            Manage question banks, monitor student attempts, and configure quiz parameters.
+          </p>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="btn-open-add-modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Add New Question</span>
+        </button>
+      </div>
+
+      <!-- KPI Metrics Strip -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 2.5rem;">
+        <div class="glass-card" style="padding: 1.5rem;">
+          <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.4rem;">Total Students</div>
+          <div style="font-size: 2.25rem; font-weight: 800; color: var(--accent-purple-light);" id="stat-students">0</div>
+        </div>
+        <div class="glass-card" style="padding: 1.5rem;">
+          <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.4rem;">Total Quiz Attempts</div>
+          <div style="font-size: 2.25rem; font-weight: 800; color: var(--accent-cyan);" id="stat-attempts">0</div>
+        </div>
+        <div class="glass-card" style="padding: 1.5rem;">
+          <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.4rem;">Questions in Bank</div>
+          <div style="font-size: 2.25rem; font-weight: 800; color: #f59e0b;" id="stat-questions">0</div>
+        </div>
+        <div class="glass-card" style="padding: 1.5rem;">
+          <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.4rem;">Platform Average Score</div>
+          <div style="font-size: 2.25rem; font-weight: 800; color: var(--accent-green);" id="stat-avg-score">0%</div>
+        </div>
+      </div>
+
+      <!-- Admin Tabs Navigation -->
+      <div class="admin-tabs">
+        <button type="button" class="admin-tab-btn active" data-tab="questions">
+          Question Bank Management
+        </button>
+        <button type="button" class="admin-tab-btn" data-tab="attempts">
+          Student Quiz Attempts & Audit
+        </button>
+      </div>
+
+      <!-- TAB 1: Questions Management Content -->
+      <div id="tab-questions-content">
+        <!-- Filter Controls -->
+        <div class="glass-card" style="padding: 1.25rem 1.75rem; margin-bottom: 1.75rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <label for="admin-cat-filter" style="font-size: 0.9rem; font-weight: 600; color: var(--text-muted);">Category Filter:</label>
+            <select id="admin-cat-filter" class="form-control" style="width: auto; padding: 0.5rem 1rem;">
+              <option value="all">All Categories</option>
+            </select>
+          </div>
+          <div style="font-size: 0.85rem; color: var(--text-dim);">
+            Changes synchronize directly to database with RLS enforcement.
+          </div>
+        </div>
+
+        <!-- Question Cards List -->
+        <div id="admin-questions-list">
+          <!-- Populated by admin.js -->
+        </div>
+      </div>
+
+      <!-- TAB 2: Student Quiz Attempts Content -->
+      <div id="tab-attempts-content" style="display: none;">
+        <div class="glass-card" style="padding: 1.75rem;">
+          <div class="table-responsive">
+            <table class="glass-table">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Category</th>
+                  <th>Score</th>
+                  <th>Status</th>
+                  <th>Time Spent</th>
+                  <th>Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-attempts-body">
+                <!-- Populated by admin.js -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Add/Edit Question Modal -->
+  <div class="modal-backdrop" id="question-modal">
+    <div class="glass-card modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-title">Add New Question</h3>
+        <button type="button" class="modal-close-btn" id="btn-close-modal">&times;</button>
+      </div>
+      <form id="question-form">
+        <div class="modal-body">
+          
+          <div class="form-group">
+            <label class="form-label" for="modal-cat-select">Category</label>
+            <select id="modal-cat-select" class="form-control" required></select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="modal-q-text">Question Text</label>
+            <textarea id="modal-q-text" class="form-control" rows="3" placeholder="Enter question..." required></textarea>
+          </div>
+
+          <div style="margin-bottom: 1.25rem;">
+            <label class="form-label">Options (Select which one is the correct answer)</label>
+            
+            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+              <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <input type="radio" name="correct_option" value="0" id="radio-opt-0" required style="accent-color: var(--accent-green); width: 20px; height: 20px;">
+                <input type="text" id="modal-opt-0" class="form-control" placeholder="Option A" required>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <input type="radio" name="correct_option" value="1" id="radio-opt-1" style="accent-color: var(--accent-green); width: 20px; height: 20px;">
+                <input type="text" id="modal-opt-1" class="form-control" placeholder="Option B" required>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <input type="radio" name="correct_option" value="2" id="radio-opt-2" style="accent-color: var(--accent-green); width: 20px; height: 20px;">
+                <input type="text" id="modal-opt-2" class="form-control" placeholder="Option C" required>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <input type="radio" name="correct_option" value="3" id="radio-opt-3" style="accent-color: var(--accent-green); width: 20px; height: 20px;">
+                <input type="text" id="modal-opt-3" class="form-control" placeholder="Option D" required>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="modal-q-diff">Difficulty Level</label>
+            <select id="modal-q-diff" class="form-control">
+              <option value="easy">Easy</option>
+              <option value="medium" selected>Medium</option>
+              <option value="hard">Hard</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="modal-q-exp">Explanation (Shown in Student Review)</label>
+            <textarea id="modal-q-exp" class="form-control" rows="2" placeholder="Explain why the answer is correct..."></textarea>
+          </div>
+
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('question-modal').classList.remove('show')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Question</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-inner" style="justify-content: center; text-align: center;">
+      <p class="footer-copy">QuizMaster • Secure Administrative Suite</p>
+    </div>
+  </footer>
+
+  <script src="js/app.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

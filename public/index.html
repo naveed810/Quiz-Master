@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuizMaster – Online Quiz Application</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <nav class="navbar"></nav>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    
+    <!-- Hero Section -->
+    <section class="hero-section">
+      <div class="hero-pill">
+        <span>🎓 Web Technology Complementary Project</span>
+        <span>•</span>
+        <span>10 Marks Assignment</span>
+      </div>
+
+      <h1 class="hero-title">
+        Master Modern Tech Skills with <span class="text-gradient">QuizMaster</span>
+      </h1>
+
+      <p class="hero-subtitle">
+        An interactive, full-stack assessment platform featuring real-time timers, 
+        rigorous server-side score calculation, instant answer reviews, and competitive leaderboards.
+      </p>
+
+      <div class="hero-cta">
+        <a href="#categories" class="btn btn-primary btn-lg">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>Start a Quiz</span>
+        </a>
+        <a href="leaderboard.html" class="btn btn-secondary btn-lg">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+          <span>View Leaderboard</span>
+        </a>
+      </div>
+
+      <!-- Quick Platform Stats Strip -->
+      <div class="stats-strip">
+        <div class="glass-card stat-item">
+          <div class="stat-value">4</div>
+          <div class="stat-label">Core Domains</div>
+        </div>
+        <div class="glass-card stat-item">
+          <div class="stat-value">40+</div>
+          <div class="stat-label">Vetted Questions</div>
+        </div>
+        <div class="glass-card stat-item">
+          <div class="stat-value">10 Min</div>
+          <div class="stat-label">Timed Challenges</div>
+        </div>
+        <div class="glass-card stat-item">
+          <div class="stat-value">100%</div>
+          <div class="stat-label">Server-Side RLS</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Student Dashboard (Dynamic for Authenticated Users) -->
+    <section id="student-dashboard" style="display: none; margin-bottom: 4rem;">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Your Learning Dashboard</h2>
+          <p class="section-subtitle">Real-time performance metrics and recent quiz attempts</p>
+        </div>
+        <div class="badge badge-easy" style="font-size: 0.85rem; padding: 0.4rem 0.9rem;">
+          ● Active Student Session
+        </div>
+      </div>
+
+      <!-- Student Personal KPIs -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; margin-bottom: 2rem;">
+        <div class="glass-card" style="padding: 1.5rem; text-align: center;">
+          <div style="font-size: 2rem; font-weight: 800; color: var(--accent-purple-light);" id="user-kpi-total">0</div>
+          <div style="font-size: 0.85rem; color: var(--text-muted);">Quizzes Completed</div>
+        </div>
+        <div class="glass-card" style="padding: 1.5rem; text-align: center;">
+          <div style="font-size: 2rem; font-weight: 800; color: var(--accent-cyan);" id="user-kpi-avg">0%</div>
+          <div style="font-size: 0.85rem; color: var(--text-muted);">Average Score</div>
+        </div>
+        <div class="glass-card" style="padding: 1.5rem; text-align: center;">
+          <div style="font-size: 2rem; font-weight: 800; color: var(--accent-green);" id="user-kpi-best">0%</div>
+          <div style="font-size: 0.85rem; color: var(--text-muted);">Personal Best</div>
+        </div>
+        <div class="glass-card" style="padding: 1.5rem; text-align: center;">
+          <div style="font-size: 2rem; font-weight: 800; color: #f59e0b;" id="user-kpi-passed">0</div>
+          <div style="font-size: 0.85rem; color: var(--text-muted);">Passed (≥ 60%)</div>
+        </div>
+      </div>
+
+      <!-- Recent Quiz Attempts Table -->
+      <div class="glass-card" style="padding: 1.75rem;">
+        <h3 style="font-size: 1.2rem; margin-bottom: 1.25rem;">Recent Quiz Attempts</h3>
+        <div class="table-responsive">
+          <table class="glass-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Score</th>
+                <th>Status</th>
+                <th>Time Spent</th>
+                <th>Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="user-recent-attempts-body">
+              <tr>
+                <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
+                  Loading your quiz history...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Available Quiz Categories -->
+    <section id="categories" style="margin-bottom: 5rem;">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Available Quiz Categories</h2>
+          <p class="section-subtitle">Select a subject to start your 10-minute assessment test</p>
+        </div>
+      </div>
+
+      <div class="categories-grid" id="categories-container">
+        <!-- Rendered dynamically from API -->
+        <div class="glass-card" style="padding: 2.5rem; text-align: center; color: var(--text-muted); grid-column: 1 / -1;">
+          Loading categories from backend...
+        </div>
+      </div>
+    </section>
+
+    <!-- Why QuizMaster Features -->
+    <section style="margin-bottom: 5rem;">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Why QuizMaster?</h2>
+          <p class="section-subtitle">Architected with industry best practices and rock-solid security</p>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.75rem;">
+        <div class="glass-card" style="padding: 2rem;">
+          <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(139, 92, 246, 0.2); border: 1px solid rgba(139, 92, 246, 0.4); display: flex; align-items: center; justify-content: center; color: var(--accent-purple-light); margin-bottom: 1.25rem;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <h3 style="font-size: 1.2rem; margin-bottom: 0.6rem;">Timed Exam Simulation</h3>
+          <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.6;">
+            Strict 10-minute countdown timers with visual warning states and automated submission when time expires.
+          </p>
+        </div>
+
+        <div class="glass-card" style="padding: 2rem;">
+          <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(6, 182, 212, 0.2); border: 1px solid rgba(6, 182, 212, 0.4); display: flex; align-items: center; justify-content: center; color: var(--accent-cyan); margin-bottom: 1.25rem;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <h3 style="font-size: 1.2rem; margin-bottom: 0.6rem;">Anti-Cheat Server Scoring</h3>
+          <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.6;">
+            Answer keys are protected by database Row Level Security and never sent to the browser prior to grading.
+          </p>
+        </div>
+
+        <div class="glass-card" style="padding: 2rem;">
+          <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.4); display: flex; align-items: center; justify-content: center; color: var(--accent-green); margin-bottom: 1.25rem;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </div>
+          <h3 style="font-size: 1.2rem; margin-bottom: 0.6rem;">Comprehensive Explanations</h3>
+          <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.6;">
+            Every single question features in-depth explanations on the results page to foster deep learning.
+          </p>
+        </div>
+
+        <div class="glass-card" style="padding: 2rem;">
+          <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.4); display: flex; align-items: center; justify-content: center; color: #fbbf24; margin-bottom: 1.25rem;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          </div>
+          <h3 style="font-size: 1.2rem; margin-bottom: 0.6rem;">Global Student Leaderboard</h3>
+          <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.6;">
+            Celebrate excellence with top-3 podium rankings, category filters, and live student performance stats.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <div class="brand-logo" style="margin-bottom: 0.5rem;">
+          <div class="brand-icon" style="width: 32px; height: 32px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          </div>
+          <span class="brand-text">QuizMaster</span>
+        </div>
+        <p class="footer-copy">
+          College Complementary Project • Web Technology & Internet Programming (10 Marks)
+        </p>
+      </div>
+
+      <div class="footer-badges">
+        <span class="badge" style="background: rgba(255, 255, 255, 0.05);">Node.js</span>
+        <span class="badge" style="background: rgba(255, 255, 255, 0.05);">Express.js</span>
+        <span class="badge" style="background: rgba(255, 255, 255, 0.05);">Supabase PostgreSQL</span>
+        <span class="badge" style="background: rgba(255, 255, 255, 0.05);">Row Level Security</span>
+        <span class="badge" style="background: rgba(255, 255, 255, 0.05);">Vanilla JS</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      // 1. Fetch categories
+      try {
+        const res = await apiFetch('/categories');
+        const container = document.getElementById('categories-container');
+        if (res.success && res.data) {
+          container.innerHTML = res.data.map(cat => {
+            const catLower = (cat.name || '').toLowerCase();
+            const iconSvg = catLower.includes('html')
+              ? `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>`
+              : catLower.includes('css')
+              ? `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>`
+              : catLower.includes('javascript')
+              ? `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`
+              : `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`;
+
+            return `
+              <div class="glass-card glass-card-interactive category-card">
+                <div>
+                  <div class="cat-top">
+                    <div class="cat-icon-box" style="background: ${cat.color || 'var(--grad-primary)'}">
+                      ${iconSvg}
+                    </div>
+                    <span class="cat-count-badge">${cat.question_count || 10} Questions</span>
+                  </div>
+                  <h3 class="cat-name">${cat.name}</h3>
+                  <p class="cat-desc">${cat.description || 'Test your knowledge and earn high scores.'}</p>
+                </div>
+                <div>
+                  <a href="quiz.html?category=${cat.id}" class="btn btn-primary btn-block">
+                    <span>Start Quiz</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+                  </a>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      } catch (e) {
+        console.error(e);
+      }
+
+      // 2. Fetch Student Dashboard if authenticated
+      const user = getCurrentUser();
+      if (user) {
+        document.getElementById('student-dashboard').style.display = 'block';
+
+        // Load user stats
+        try {
+          const statsRes = await apiFetch('/user/stats');
+          if (statsRes.success && statsRes.data) {
+            document.getElementById('user-kpi-total').textContent = statsRes.data.total_quizzes;
+            document.getElementById('user-kpi-avg').textContent = `${statsRes.data.average_score}%`;
+            document.getElementById('user-kpi-best').textContent = `${statsRes.data.best_score}%`;
+            document.getElementById('user-kpi-passed').textContent = statsRes.data.passed_count;
+          }
+        } catch (_) {}
+
+        // Load user recent attempts
+        try {
+          const attRes = await apiFetch('/user/attempts');
+          const tbody = document.getElementById('user-recent-attempts-body');
+          if (attRes.success && attRes.data) {
+            if (attRes.data.length === 0) {
+              tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">You have not taken any quizzes yet. Pick a category below to get started!</td></tr>`;
+            } else {
+              tbody.innerHTML = attRes.data.slice(0, 5).map(a => {
+                const timeStr = typeof a.time_spent_seconds === 'number'
+                  ? `${Math.floor(a.time_spent_seconds / 60)}m ${a.time_spent_seconds % 60}s`
+                  : (a.total_questions ? `${a.total_questions} Questions` : 'Completed');
+                const statusPill = a.passed
+                  ? `<span class="badge badge-easy">Passed</span>`
+                  : `<span class="badge badge-hard">Failed</span>`;
+                const rawDate = a.created_at || a.completed_at;
+                const dateStr = rawDate ? new Date(rawDate).toLocaleDateString() : 'Recent';
+                const pct = a.percentage !== undefined ? a.percentage : a.score;
+
+                return `
+                  <tr>
+                    <td><strong>${a.category_name}</strong></td>
+                    <td><strong style="color: ${a.passed ? 'var(--accent-green)' : 'var(--accent-red)'}">${pct}%</strong></td>
+                    <td>${statusPill}</td>
+                    <td>${timeStr}</td>
+                    <td style="color: var(--text-muted); font-size: 0.85rem;">${dateStr}</td>
+                    <td>
+                      <a href="result.html?attemptId=${a.id}" class="btn btn-secondary btn-sm">Review</a>
+                    </td>
+                  </tr>
+                `;
+              }).join('');
+            }
+          }
+        } catch (_) {}
+      }
+    });
+  </script>
+</body>
+</html>

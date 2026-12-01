@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Leaderboard – QuizMaster</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <nav class="navbar"></nav>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="container">
+
+      <!-- Header Section -->
+      <div style="text-align: center; margin-bottom: 2.5rem;">
+        <div class="hero-pill">
+          <span>🏆 Global Performance Rankings</span>
+        </div>
+        <h1 style="font-size: 2.5rem; font-weight: 800; margin-bottom: 0.75rem;">
+          Student <span class="text-gradient">Leaderboard</span>
+        </h1>
+        <p style="color: var(--text-muted); max-width: 600px; margin: 0 auto;">
+          Real-time rankings based on cumulative assessment scores, accuracy percentages, and quiz completions.
+        </p>
+      </div>
+
+      <!-- Category Filter Tabs -->
+      <div style="display: flex; justify-content: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 2.5rem;">
+        <button type="button" class="btn btn-secondary btn-sm leaderboard-tab-btn active" data-category="all">
+          All Categories
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm leaderboard-tab-btn" data-category="html">
+          HTML5
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm leaderboard-tab-btn" data-category="css">
+          CSS3
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm leaderboard-tab-btn" data-category="javascript">
+          JavaScript
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm leaderboard-tab-btn" data-category="python">
+          Python
+        </button>
+      </div>
+
+      <!-- Loading State -->
+      <div id="leaderboard-loading" class="glass-card" style="padding: 2.5rem; text-align: center; color: var(--text-muted);">
+        Calculating live student rankings...
+      </div>
+
+      <!-- Top 3 Podium Section -->
+      <div class="podium-container" id="podium-section" style="display: none;">
+        <!-- Populated by leaderboard.js -->
+      </div>
+
+      <!-- Full Leaderboard Table Card -->
+      <div class="glass-card" style="padding: 1.75rem; margin-bottom: 3rem;">
+        <div class="table-responsive">
+          <table class="glass-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Student</th>
+                <th>Quizzes</th>
+                <th>High Score</th>
+                <th>Average</th>
+                <th>Total Points</th>
+                <th>Last Active</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-table-body">
+              <!-- Populated by leaderboard.js -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="leaderboard-empty" style="display: none; text-align: center; padding: 2.5rem; color: var(--text-muted);">
+          No quiz attempts found for this category yet. Be the first to take the challenge!
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-inner" style="justify-content: center; text-align: center;">
+      <p class="footer-copy">QuizMaster • Full-Stack Web Technology Project</p>
+    </div>
+  </footer>
+
+  <script src="js/app.js"></script>
+  <script src="js/leaderboard.js"></script>
+</body>
+</html>
